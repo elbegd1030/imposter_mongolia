@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Хэн нь импостер?</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f4fbf">
+<meta name="claude:search" content="Монгол хэл дээрх импостер үг таах үдэшлэгийн тоглоом. Нэг утсыг дамжуулж, нууц үгээ харж, ярилцаад импостерыг олно. Imposter party word game in Mongolian.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#1f4fbf;--ink:#fff;--card:#ffd23f;--cardink:#16213d;--field:#ffffff;--bad:#c4243a;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101c3d;--card:#f2c230;--field:#e8ecf6}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101c3d;--card:#f2c230;--field:#e8ecf6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 Rubik,system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:24px 18px}
+h1{font-size:2.6rem;font-weight:900;line-height:1.05;margin:0 0 8px}
+h2{font-size:1.8rem;margin:0 0 12px}
+label{display:block;margin:16px 0 6px;font-weight:600}
+input,textarea,select{width:100%;font:inherit;padding:12px;border:0;border-radius:10px;background:var(--field);color:var(--cardink)}
+button{width:100%;font:600 1.15rem Rubik,system-ui,sans-serif;padding:16px;margin-top:16px;border:0;border-radius:12px;background:var(--card);color:var(--cardink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.card{background:var(--card);color:var(--cardink);border-radius:24px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow-wrap:anywhere}
+.big{font-size:2.3rem;font-weight:900;line-height:1.15}
+.bad{color:var(--bad)}
+.card button{background:var(--cardink);color:#fff}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const W={"Хоол":["Бууз","Хуушуур","Цуйван","Боорцог","Ааруул","Банштай цай","Хорхог","Пицца"],
+"Амьтан":["Тэмээ","Адуу","Ирвэс","Тарвага","Чоно","Ямаа","Бүргэд","Матар"],
+"Газар":["Сүхбаатарын талбай","Нарантуул зах","Хөвсгөл нуур","Говь","Сургууль","Эмнэлэг","Кино театр","Нисэх буудал"],
+"Монгол ахуй":["Гэр","Морин хуур","Шагай","Дээл","Наадам","Цагаан сар","Айраг","Уурга"],
+"Эд зүйл":["Утас","Шүхэр","Толь","Түлхүүр","Хөргөгч","Дугуй","Нүдний шил","Цаг"]};
+const app=document.getElementById('app');
+let num=4,level="Дунд",own="",cat="Санамсаргүй",count=1,g;
+const OWN="Өөрийн үгс";
+let mode="Өөр үг";
+const H={"Хоол":["Гамбир","Бантан","Ээзгий","Өрөм"],"Амьтан":["Хулан","Мазаалай","Ятуу","Манул"],"Газар":["Архив","Гааль","Агуй","Хүлэмж"],"Монгол ахуй":["Тооно","Хөхүүр","Ганзага","Чөдөр"],"Эд зүйл":["Луужин","Оёдлын зүү","Жин","Дуран"]};
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const rnd=n=>Math.floor(Math.random()*n);
+function show(html,next){app.innerHTML=html;const b=document.getElementById('go');if(b)b.onclick=next;scrollTo(0,0)}
+function setup(err){
+ show(`<h1>Хэн нь импостер?</h1><p>Нэг утсаар, 3 ба түүнээс олуулаа тоглоно. Импостерээс бусад нь нэг нууц үг авна.</p>
+ <label for="n">Тоглогчийн тоо</label><input id="n" type="number" inputmode="numeric" min="3" max="30" value="${num}">
+ <label for="l">Түвшин</label><select id="l">${["Амархан","Дунд","Хүнд"].map(k=>`<option${k===level?' selected':''}>${k}</option>`).join('')}</select>
+ <label for="m">Импостер юу авах вэ</label><select id="m">${["Өөр үг","Хоосон","Ангилал"].map(k=>`<option${k===mode?' selected':''}>${k}</option>`).join('')}</select>
+ <label for="c">Ангилал</label><select id="c">${["Санамсаргүй",...Object.keys(W),OWN].map(k=>`<option${k===cat?' selected':''}>${k}</option>`).join('')}</select>
+ <label for="o">Өөрийн үгс (таслалаар тусгаарла)</label><textarea id="o" rows="3" placeholder="Зөвхөн «Өөрийн үгс» ангилалд хэрэглэнэ">${esc(own)}</textarea>
+ <label for="i">Импостерийн тоо</label><select id="i">${[1,2,3].map(k=>`<option${k===count?' selected':''}>${k}</option>`).join('')}</select>
+ <p class="err" role="alert">${err||''}</p><button id="go">Тоглоом эхлүүлэх</button>`,start)}
+function start(){
+ const v=id=>document.getElementById(id).value;num=+v('n');level=v('l');mode=v('m');own=v('o');cat=document.getElementById('c').value;count=+document.getElementById('i').value;
+ if(!Number.isInteger(num)||num<3||num>30)return setup('Тоглогчийн тоо 3-аас 30 хооронд байна.');
+ const p=Array.from({length:num},(_,i)=>(i+1)+'-р тоглогч');
+ const mine=own.split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
+ if(cat===OWN&&!mine.length)return setup('Өөрийн үгсээ бичнэ үү.');
+ if(count*2>=p.length)return setup('Импостерийн тоо тоглогчдын талаас цөөн байх ёстой.');
+ const k=cat==="Санамсаргүй"?Object.keys(W)[rnd(5)]:cat;
+ const imp=new Set();while(imp.size<count)imp.add(rnd(p.length));
+ const list=k===OWN?[...new Set(mine)]:level==='Амархан'?W[k]:level==='Хүнд'?H[k]:[...W[k],...H[k]];
+ if(mode==='Өөр үг'&&list.length<2)return setup('«Өөр үг» горимд дор хаяж 2 өөр үг бичнэ үү.');
+ const a=rnd(list.length),b=(a+1+rnd(list.length-1))%list.length;
+ g={p,k,word:esc(list[a]),other:mode==='Өөр үг'?esc(list[b]):'',imp};pass(0)}
+function card(i){const bad=g.imp.has(i);
+ if(bad&&mode!=='Өөр үг')return '<div class="big bad">Чи импостер!</div><p>'+(mode==='Ангилал'?'Ангилал: '+g.k:'Чамд үг алга. Мэдэж байгаа дүр эсгэ.')+'</p>';
+ return '<p>Нууц үг</p><div class="big">'+(bad?g.other:g.word)+'</div>'}
+function pass(i){
+ if(i===g.p.length)return talk();
+ show(`<div class="card"><p>Утсыг дараах хүнд өг:</p><div class="big">${esc(g.p[i])}</div><button id="go">Үгээ харах</button></div>`,()=>{
+  show(`<div class="card">${card(i)}<button id="go">Нуух</button></div>`,()=>pass(i+1))})}
+function talk(){
+ show(`<h2>Ярилцах цаг</h2><p><b>${esc(g.p[rnd(g.p.length)])}</b> эхэлнэ. Ээлжээрээ нууц үгтэй холбоотой нэг үг хэл. Хэт ил хэлбэл импостер таачихна.</p><p>2–3 тойргийн дараа хамгийн сэжигтэй хүнээ санал өгч сонго.</p><button id="go">Хариуг харах</button>`,result)}
+function result(){
+ show(`<div class="card"><p>Импостер</p><div class="big bad">${[...g.imp].map(i=>esc(g.p[i])).join(', ')}</div><p>Нууц үг: <b>${g.word}</b></p>${g.other?'<p>Импостерийн үг: <b>'+g.other+'</b></p>':''}<p>Баригдсан импостер үгийг зөв таавал тэр хожно.</p></div><button id="go">Дахин тоглох</button>`,()=>setup())}
+setup();
+</script>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
